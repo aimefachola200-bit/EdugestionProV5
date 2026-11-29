@@ -1,5 +1,5 @@
 {
- "version": "49d6cf289ab6",
+ "version": "7a4be97847c0",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -86,6 +86,7 @@
   "js/pdf-canvas.js",
   "js/pdf.js",
   "js/pedagogie.js",
+  "js/perimetre.js",
   "js/pvs-modules.js",
   "js/pvs.js",
   "js/qr.js",
@@ -128,10 +129,12 @@
   "js/views-synodosp.js",
   "js/views-uascep.js",
   "js/views-whatsapp.js",
+  "js/views-zone.js",
   "js/views-zonesup.js",
   "js/workflow.js",
   "js/xlsx-ecrire.js",
   "js/xlsx.js",
+  "js/zone-core.js",
   "lib/jszip.min.js",
   "lib/pdf-lib.min.js",
   "manifest.webmanifest",
