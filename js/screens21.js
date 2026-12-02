@@ -79,6 +79,44 @@
     return { par_cours: out, garcons: g, filles: f };
   }
 
+  /** Personnel de la liste officielle (directeurs et adjoints) : un agent déjà dans l'école (mêmes mots du nom, ordre et accents ignorés) est
+   *  complété, jamais dupliqué ; un agent absent est créé ; l'ancien directeur absent de la liste est mis hors activité (rien n'est supprimé). */
+  function installerAgents(liste, par, bilan, note) {
+    if (!liste.length) return Promise.resolve();
+    if (note) note('Enregistrement du personnel…');
+    return DB.all('personnels').then(pers => {
+      const tk = (n, p) => new Set(nrm((n || '') + ' ' + (p || '')).split(' ').filter(x => x && x !== 'epse' && x !== 'epouse'));
+      const meme = (a, b) => { const i = Array.from(a).filter(x => b.has(x)).length; return i >= 2 && i >= 0.8 * Math.min(a.size, b.size); };
+      const FONC = { D: 'DIRECTEUR', E: 'ENSEIGNANT' };
+      const aEnreg = [];
+      liste.forEach(({ ecole, ligne }) => {
+        const vraie = par[nrm(ecole.nom) + '|' + (ecole.cycle || '')] || ecole;
+        if (!vraie.id) return;
+        const deLEcole = pers.filter(p => p.ecole_id === vraie.id && p.actif !== false), gardes = {};
+        ligne.ag.forEach(a => {
+          const t = tk(a.n, a.p), ex = deLEcole.filter(p => !gardes[p.id]).filter(p => meme(t, tk(p.nom, p.prenoms)))[0];
+          if (ex) {
+            gardes[ex.id] = true;
+            const maj = Object.assign({}, ex); let change = false;
+            const poser = (k, v) => { if ((maj[k] === null || maj[k] === undefined || maj[k] === '') && v) { maj[k] = v; change = true; } };
+            poser('telephone', a.t); poser('sexe', a.s); poser('grade', a.g); poser('qualite', a.q);
+            if (a.f === 'D' && maj.fonction !== 'DIRECTEUR') { maj.fonction = 'DIRECTEUR'; change = true; }
+            if (a.f === 'E' && maj.fonction === 'DIRECTEUR') { maj.fonction = 'ENSEIGNANT'; change = true; }
+            if (change) { aEnreg.push(maj); bilan.majs++; }
+          } else {
+            aEnreg.push({ nom: String(a.n || '').toUpperCase(), prenoms: a.p || '', sexe: a.s || '', telephone: a.t || '', fonction: FONC[a.f] || 'ENSEIGNANT',
+              grade: a.g || '', qualite: a.q || '', ecole_id: vraie.id, date_naissance: '', actif: true });
+            bilan.crees++;
+          }
+        });
+        if (ligne.ag.some(a => a.f === 'D')) {
+          deLEcole.forEach(p => { if (p.fonction === 'DIRECTEUR' && !gardes[p.id]) { aEnreg.push(Object.assign({}, p, { actif: false })); bilan.retires++; } });
+        }
+      });
+      return aEnreg.length ? DB.putBatch('personnels', aEnreg) : null;
+    });
+  }
+
   /**
    * Installe un ou plusieurs lots d'un jeu dans sa circonscription.
    * choix = { lots: [id…], annees: { lotId: 'AAAA-AAAA' } }
@@ -108,7 +146,8 @@
         const pris = new Set(ecoles.map(e => String(e.code_ecole || '').trim().toLowerCase()).filter(Boolean));
         const enBase = {}; doCS.forEach(e => { enBase[nrm(e.nom) + '|' + (e.cycle || '')] = e; });
         const statsParEcole = {}; stats.forEach(s => { statsParEcole[s.ecole_id + '|' + s.annee_code] = s; });
-        const aEnregistrer = { ecoles: [], stats: [] };
+        const aEnregistrer = { ecoles: [], stats: [], agents: [] };
+        const bilanAg = { crees: 0, majs: 0, retires: 0 };
         const lots = pack.lots.filter(l => choix.lots.indexOf(l.id) >= 0);
 
         return territoire('COMMUNE', pack.commune, dep).then(commune => {
@@ -118,13 +157,16 @@
             return territoire('ARRONDISSEMENT', ligne.a, communeTrouvee).then(arr => {
               const cycle = CYCLES[ligne.c] || 'PRIMAIRE';
               const cle = nrm(ligne.n) + '|' + cycle;
-              let ecole = enBase[cle];
+              let ecole = enBase[cle], renomme = false;
+              /* Liste officielle : l'école peut déjà exister sous son ancien nom (ligne.m) : elle est retrouvée puis renommée, jamais dupliquée. */
+              if (!ecole && ligne.m) { const cm = nrm(ligne.m) + '|' + cycle; if (enBase[cm]) { ecole = enBase[cm]; renomme = true; } }
               if (!ecole) {
                 ecole = {
                   code_ecole: codeSuivant(cs, pris), nom: ligne.n, cycle, statut: lot.statut || 'PUBLIQUE',
                   departement_id: dep ? dep.id : null, commune_id: communeTrouvee ? communeTrouvee.id : null, commune: communeTrouvee ? communeTrouvee.nom : null,
                   arrondissement_id: arr ? arr.id : null, arrondissement: arr ? arr.nom : null,
-                  territoire_id: cs.id, annee_creation: ligne.y || null, classes_autorisees: ligne.k === undefined ? null : ligne.k, actif: true
+                  territoire_id: cs.id, annee_creation: ligne.y || null, classes_autorisees: ligne.k === undefined ? null : ligne.k, actif: true,
+                  directeur_nom: ligne.d || null, directeur_telephone: ligne.t || null
                 };
                 pris.add(ecole.code_ecole.toLowerCase());
                 enBase[cle] = ecole; crees.push(ecole);
@@ -135,12 +177,17 @@
                 if (arr) { poser('arrondissement_id', arr.id); poser('arrondissement', arr.nom); }
                 if (communeTrouvee) { poser('commune_id', communeTrouvee.id); poser('commune', communeTrouvee.nom); }
                 poser('annee_creation', ligne.y); poser('classes_autorisees', ligne.k); poser('statut', lot.statut);
-                if (change) { enBase[cle] = maj; majs.push(maj); ecole = maj; }
+                /* Liste officielle 2026-2027 : le nom de l'école et son directeur sont ceux de la liste (remplacés s'ils diffèrent). */
+                const forcer = (k, v) => { if (v && maj[k] !== v) { maj[k] = v; change = true; } };
+                if (renomme) forcer('nom', ligne.n);
+                forcer('directeur_nom', ligne.d); if (ligne.d) forcer('directeur_telephone', ligne.t);
+                if (change) { enBase[cle] = maj; if (renomme) delete enBase[nrm(ligne.m) + '|' + cycle]; majs.push(maj); ecole = maj; }
               }
               const ef = effectifsDe(ligne);
               if (ef || ligne.p || ligne.k !== undefined) {
                 aEnregistrer.stats.push({ lot, ligne, ecole, ef });
               }
+              if (ligne.ag && ligne.ag.length) aEnregistrer.agents.push({ ecole, ligne });
             });
           }), Promise.resolve())), Promise.resolve());
           return suite.then(() => {
@@ -161,9 +208,9 @@
               });
             });
             note('Enregistrement des statistiques…');
-            return DB.putBatch('statistiques_ecoles', lignes).then(() => lignes.length);
-          }).then(nbStats => DB.audit('INSTALLER_JEU_DONNEES', 'ecoles', null, { jeu: pack.id, circonscription: cs.nom, ecoles_creees: crees.length, ecoles_completees: majs.length, statistiques: nbStats })
-            .then(() => EG.assurerFichesRecensement()).then(() => { EG.majSynchro(); return { crees: crees.length, majs: majs.length, stats: nbStats, cs }; }));
+            return DB.putBatch('statistiques_ecoles', lignes).then(() => installerAgents(aEnregistrer.agents, par, bilanAg, note)).then(() => lignes.length);
+          }).then(nbStats => DB.audit('INSTALLER_JEU_DONNEES', 'ecoles', null, { jeu: pack.id, circonscription: cs.nom, ecoles_creees: crees.length, ecoles_completees: majs.length, statistiques: nbStats, agents_crees: bilanAg.crees, agents_completes: bilanAg.majs, anciens_directeurs_retires: bilanAg.retires })
+            .then(() => EG.assurerFichesRecensement()).then(() => { EG.majSynchro(); return { crees: crees.length, majs: majs.length, stats: nbStats, agents: bilanAg, cs }; }));
         });
       });
     });
@@ -235,6 +282,7 @@
                   fermer();
                   U.modal('Jeu de données installé', el('div', {}, [
                     el('p', { class: 'ok-texte', text: pl(r.crees, 'école') + ' créée(s), ' + pl(r.majs, 'école') + ' complétée(s), ' + pl(r.stats, 'ligne') + ' de statistiques enregistrée(s) dans ' + r.cs.nom + '.' }),
+                    el('p', { class: 'ok-texte', text: pl(r.agents.crees, 'agent') + ' créé(s), ' + pl(r.agents.majs, 'agent') + ' complété(s), ' + pl(r.agents.retires, 'ancien directeur') + ' mis hors activité (liste officielle).' }),
                     el('p', { class: 'muet', text: 'Les écoles restent modifiables dans l’onglet « Écoles » (zone pédagogique, unité pédagogique, directeur…).' })
                   ]), f2 => [
                     el('button', { class: 'btn btn-fantome', text: 'Rester ici', onclick: () => { f2(); Routeur.aller('import-export/jeux'); } }),
