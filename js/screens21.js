@@ -88,11 +88,12 @@
       const tk = (n, p) => new Set(nrm((n || '') + ' ' + (p || '')).split(' ').filter(x => x && x !== 'epse' && x !== 'epouse'));
       const meme = (a, b) => { const i = Array.from(a).filter(x => b.has(x)).length; return i >= 2 && i >= 0.8 * Math.min(a.size, b.size); };
       const FONC = { D: 'DIRECTEUR', E: 'ENSEIGNANT' };
-      const aEnreg = [];
+      const aEnreg = [], listes = [];
       liste.forEach(({ ecole, ligne }) => {
         const vraie = par[nrm(ecole.nom) + '|' + (ecole.cycle || '')] || ecole;
         if (!vraie.id) return;
         const deLEcole = pers.filter(p => p.ecole_id === vraie.id && p.actif !== false), gardes = {};
+        listes.push({ id: vraie.id, ag: ligne.ag, gardes });
         ligne.ag.forEach(a => {
           const t = tk(a.n, a.p), ex = deLEcole.filter(p => !gardes[p.id]).filter(p => meme(t, tk(p.nom, p.prenoms)))[0];
           if (ex) {
@@ -100,18 +101,29 @@
             const maj = Object.assign({}, ex); let change = false;
             const poser = (k, v) => { if ((maj[k] === null || maj[k] === undefined || maj[k] === '') && v) { maj[k] = v; change = true; } };
             poser('telephone', a.t); poser('sexe', a.s); poser('grade', a.g); poser('qualite', a.q);
+            poser('matricule', a.m); poser('date_naissance', a.b); poser('lieu_naissance', a.l); poser('emploi', a.c); poser('date_premiere_prise_service', a.d1); poser('date_arrivee_poste', a.d2); poser('situation_familiale', a.sf); poser('diplome_recrutement', a.dr);
+            if (a.i && !isNaN(Number(a.i))) poser('indice_reel', Number(a.i));
             if (a.f === 'D' && maj.fonction !== 'DIRECTEUR') { maj.fonction = 'DIRECTEUR'; change = true; }
             if (a.f === 'E' && maj.fonction === 'DIRECTEUR') { maj.fonction = 'ENSEIGNANT'; change = true; }
             if (change) { aEnreg.push(maj); bilan.majs++; }
           } else {
             aEnreg.push({ nom: String(a.n || '').toUpperCase(), prenoms: a.p || '', sexe: a.s || '', telephone: a.t || '', fonction: FONC[a.f] || 'ENSEIGNANT',
-              grade: a.g || '', qualite: a.q || '', ecole_id: vraie.id, date_naissance: '', actif: true });
+              grade: a.g || '', qualite: a.q || '', ecole_id: vraie.id, date_naissance: a.b || '', lieu_naissance: a.l || undefined, matricule: a.m || undefined, emploi: a.c || undefined,
+              date_premiere_prise_service: a.d1 || undefined, date_arrivee_poste: a.d2 || undefined, situation_familiale: a.sf || undefined, diplome_recrutement: a.dr || undefined,
+              indice_reel: a.i && !isNaN(Number(a.i)) ? Number(a.i) : undefined, actif: true });
             bilan.crees++;
           }
         });
         if (ligne.ag.some(a => a.f === 'D')) {
           deLEcole.forEach(p => { if (p.fonction === 'DIRECTEUR' && !gardes[p.id]) { aEnreg.push(Object.assign({}, p, { actif: false })); bilan.retires++; } });
         }
+      });
+      // agent muté : sa fiche de l'ancienne école est désactivée (jamais deux fiches actives pour la même personne)
+      const parId = {}; listes.forEach(l => { parId[l.id] = l; });
+      pers.forEach(p => {
+        const l = parId[p.ecole_id]; if (!l || p.actif === false || l.gardes[p.id]) return;
+        const t = tk(p.nom, p.prenoms);
+        if (listes.some(o => o.id !== p.ecole_id && o.ag.some(a => meme(t, tk(a.n, a.p))))) { aEnreg.push(Object.assign({}, p, { actif: false })); bilan.retires++; }
       });
       return aEnreg.length ? DB.putBatch('personnels', aEnreg) : null;
     });
