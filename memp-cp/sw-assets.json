@@ -1,5 +1,5 @@
 {
- "version": "4c2421f46ce5",
+ "version": "e0df44d3e2d2",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -58,6 +58,7 @@
   "js/bilan-schema.js",
   "js/camera.js",
   "js/carriere.js",
+  "js/charges-data.js",
   "js/choix.js",
   "js/classes.js",
   "js/config.js",
@@ -109,6 +110,7 @@
   "js/views-admin.js",
   "js/views-bilan.js",
   "js/views-cep.js",
+  "js/views-charges.js",
   "js/views-core.js",
   "js/views-dosp.js",
   "js/views-ecoles.js",
