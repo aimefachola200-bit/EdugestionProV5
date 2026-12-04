@@ -1,5 +1,5 @@
 {
- "version": "e1b672248f1f",
+ "version": "e4f37462bcfd",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -64,8 +64,10 @@
   "js/choix.js",
   "js/classes.js",
   "js/config.js",
+  "js/conjugaison-data.js",
   "js/data.js",
   "js/db.js",
+  "js/dictees-data.js",
   "js/doc-export.js",
   "js/ed25519.js",
   "js/effectifs-charts.js",
@@ -115,7 +117,9 @@
   "js/views-calcul.js",
   "js/views-cep.js",
   "js/views-charges.js",
+  "js/views-conjugaison.js",
   "js/views-core.js",
+  "js/views-dictees.js",
   "js/views-dosp.js",
   "js/views-ecoles.js",
   "js/views-effectifs.js",
