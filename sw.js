@@ -44,3 +44,6 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match('./index.html')))
   );
 });
+
+// mise a jour : la page peut demander l'activation immediate de la nouvelle version
+self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
