@@ -107,6 +107,7 @@
         const g = c.getContext('2d');
         if (face === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
         g.drawImage(video, 0, 0, c.width, c.height);
+        if (window.FondPhoto) FondPhoto.appliquer(c);
         c.toBlob(b => {
           if (!b) { info.textContent = 'Prise de vue impossible, réessayez.'; return; }
           const nom = 'photo-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.jpg';
@@ -124,6 +125,7 @@
           el('button', { class: 'btn btn-fantome', type: 'button', text: '\uE03C Caméra avant', title: 'Caméra de face (selfie)', onclick: () => choisirFace('user') }),
           el('button', { class: 'btn btn-fantome', type: 'button', text: '\uE03C Caméra arrière', title: 'Caméra du dos du téléphone', onclick: () => choisirFace('environment') }),
           el('button', { class: 'btn btn-fantome', type: 'button', text: '\uE058 Basculer', title: 'Basculer caméra avant / arrière', onclick: basculer }),
+          ...(window.FondPhoto ? [FondPhoto.element()] : []),
           el('button', { class: 'btn btn-primaire', type: 'button', text: '\uE03C Prendre la photo', onclick: declencher }),
           el('button', { class: 'btn btn-fantome', type: 'button', text: 'Annuler', onclick: () => terminer(null) })
         ])
