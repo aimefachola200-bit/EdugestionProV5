@@ -220,16 +220,41 @@
       document_('Épreuve ' + e.matiere + ' ' + e.niveau, epreuveHtml(e, corrige), () => dessiner(), [bascule]);
     }
     function banque() {
-      return charger('banque.json').then(l => {
+      /* v3003 : un fichier par classe (banque-<classe>.json), charge a la demande ; liste par pages de 100 */
+      const FICH = { '6e': '6e', '5e': '5e', '4e': '4e', '3e': '3e', '2nde': '2nde', '1\u00e8re': '1ere', 'Tle': 'Tle' };
+      const PAR = 100;
+      const niv = F.niveau ? [F.niveau] : (P.niveaux.length === 1 ? P.niveaux.slice() : []);
+      const noms = niv.map(n => FICH[n]).filter(Boolean);
+      if (!noms.length) {
         zone.innerHTML = ''; zone.appendChild(filtres(true, true, true));
-        const v = filtre(l.map(b => Object.assign({}, b, { niveau: b.niveau === 'BEPC' ? '3e' : (b.niveau === 'BAC' ? 'Tle' : b.niveau) })).filter(b => NIVEAUX.indexOf(b.niveau) >= 0 || b.niveau === 'Classe à préciser'));
-        const vv = v.length ? v : [];
-        const tronque = vv.slice(0, 80);
-        zone.appendChild(vv.length ? el('div', {}, [el('p', { class: 'sec-vide', text: vv.length + ' épreuve(s)' + (vv.length > tronque.length ? ' — les 80 premières sont affichées, affinez avec la recherche.' : '') }),
-          el('div', { class: 'sec-liste' }, tronque.map(b => carte((b.matiere || '') + ' — ' + (b.type || ''), (b.niveau || '') + (b.serie ? ' · série ' + b.serie : '') + ' · ' + (b.origine || ''), () => {
-            const h = '<h2>' + esc(b.matiere) + ' — ' + esc(b.type || '') + '</h2><p>' + esc([b.niveau, b.serie ? 'série ' + b.serie : '', b.periode, b.duree].filter(Boolean).join(' · ')) + '</p><div class="sec-pre">' + esc(b.texte) + '</div>';
-            document_((b.matiere || '') + ' ' + (b.niveau || ''), h, () => dessiner());
-          })))]) : el('p', { class: 'sec-vide', text: 'Aucune épreuve de la banque dans votre périmètre pour ce filtre.' }));
+        zone.appendChild(el('p', { class: 'sec-vide', text: 'Choisissez une classe pour afficher les \u00e9preuves de la banque (chargement par classe, plus rapide).' }));
+        return Promise.resolve();
+      }
+      return Promise.all(noms.map(c => charger('banque-' + c + '.json'))).then(listes => {
+        const l = [].concat.apply([], listes);
+        zone.innerHTML = ''; zone.appendChild(filtres(true, true, true));
+        const vv = filtre(l);
+        const cle = F.niveau + '|' + F.matiere + '|' + F.q;
+        if (F._bk !== cle) { F._bk = cle; F.p = 0; }
+        const pages = Math.max(1, Math.ceil(vv.length / PAR));
+        F.p = Math.min(Math.max(F.p || 0, 0), pages - 1);
+        const part = vv.slice(F.p * PAR, (F.p + 1) * PAR);
+        const nav = () => {
+          if (pages < 2) return null;
+          const b = [];
+          if (F.p > 0) b.push(btn('\u2190 Pr\u00e9c\u00e9dent', () => { F.p--; dessiner(); }));
+          b.push(el('span', { class: 'sec-vide', text: 'Page ' + (F.p + 1) + ' sur ' + pages }));
+          if (F.p < pages - 1) b.push(btn('Suivant \u2192', () => { F.p++; dessiner(); }));
+          return el('div', { class: 'sec-act' }, b);
+        };
+        if (!vv.length) { zone.appendChild(el('p', { class: 'sec-vide', text: 'Aucune \u00e9preuve de la banque dans votre p\u00e9rim\u00e8tre pour ce filtre.' })); return; }
+        zone.appendChild(el('p', { class: 'sec-vide', text: vv.length + ' \u00e9preuve(s)' }));
+        const n1 = nav(); if (n1) zone.appendChild(n1);
+        zone.appendChild(el('div', { class: 'sec-liste' }, part.map(b => carte((b.matiere || '') + ' \u2014 ' + (b.type || ''), (b.niveau || '') + (b.serie ? ' \u00b7 s\u00e9rie ' + b.serie : '') + ' \u00b7 ' + (b.origine || ''), () => {
+          const h = '<h2>' + esc(b.matiere) + ' \u2014 ' + esc(b.type || '') + '</h2><p>' + esc([b.niveau, b.serie ? 's\u00e9rie ' + b.serie : '', b.periode, b.duree].filter(Boolean).join(' \u00b7 ')) + '</p><div class="sec-pre">' + esc(b.texte) + '</div>';
+          document_((b.matiere || '') + ' ' + (b.niveau || ''), h, () => dessiner());
+        }))));
+        const n2 = nav(); if (n2) zone.appendChild(n2);
       });
     }
     function langues() {
