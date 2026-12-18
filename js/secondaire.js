@@ -83,6 +83,16 @@
     }
     return CACHE_MEM[nom];
   }
+  /* v3011 : figures des epreuves (data/secondaire/figures.json : classe, fragments de l'enonce, images) */
+  const normFig = s => String(s || '').normalize('NFKC').replace(/\s+/g, ' ');
+  function figuresDe(b) {
+    return charger('figures.json').then(L => {
+      const t = normFig(b.texte);
+      const imgs = [];
+      L.forEach(r => { if (r.n === b.niveau && r.f.every(x => t.indexOf(normFig(x)) >= 0)) r.i.forEach(i => imgs.push('<figure class="sec-fig"><img src="' + BASE + 'figures/' + encodeURIComponent(i) + '" alt="' + esc(r.l || 'Figure') + '" loading="lazy"></figure>')); });
+      return imgs.length ? '<div class="sec-figs">' + imgs.join('') + '</div>' : '';
+    }).catch(() => '');
+  }
   const index = () => (INDEX ? Promise.resolve(INDEX) : fetch(BASE + 'index.json').then(r => r.json()).then(i => { INDEX = i; return i; }));
 
   /* ---------------- styles et gabarits ---------------- */
@@ -100,6 +110,7 @@
 .sec-doc{border:1px solid var(--bord,#D0D5DD);border-radius:10px;padding:14px;background:var(--carte,#fff);margin-top:10px}
 .sec-doc h2{margin:0 0 4px;font-size:18px}.sec-doc table{width:100%;border-collapse:collapse;margin:8px 0}.sec-doc th,.sec-doc td{border:1px solid #98A2B3;padding:6px 8px;vertical-align:top;text-align:left;font-size:13.5px}
 .sec-doc th{background:#EAECF0}.sec-rep{color:#067647}.sec-act{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sec-figs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.sec-fig{margin:0;max-width:100%}.sec-fig img{max-width:100%;max-height:340px;background:#fff;border:1px solid #D0D5DD;border-radius:6px}
 .sec-pre{white-space:pre-wrap;font-size:13.5px;line-height:1.5}.sec-vide{color:#667085;padding:14px 0}
 ` }));
   }
@@ -251,8 +262,10 @@
         zone.appendChild(el('p', { class: 'sec-vide', text: vv.length + ' \u00e9preuve(s)' }));
         const n1 = nav(); if (n1) zone.appendChild(n1);
         zone.appendChild(el('div', { class: 'sec-liste' }, part.map(b => carte((b.matiere || '') + ' \u2014 ' + (b.type || ''), (b.niveau || '') + (b.serie ? ' \u00b7 s\u00e9rie ' + b.serie : '') + ' \u00b7 ' + (b.origine || ''), () => {
-          const h = '<h2>' + esc(b.matiere) + ' \u2014 ' + esc(b.type || '') + '</h2><p>' + esc([b.niveau, b.serie ? 's\u00e9rie ' + b.serie : '', b.periode, b.duree].filter(Boolean).join(' \u00b7 ')) + '</p><div class="sec-pre">' + esc(b.texte) + '</div>';
-          document_((b.matiere || '') + ' ' + (b.niveau || ''), h, () => dessiner());
+          const h = '<h2>' + esc(b.matiere) + ' \u2014 ' + esc(b.type || '') + '</h2><p>' + esc([b.niveau, b.serie ? 's\u00e9rie ' + b.serie : '', b.periode, b.duree].filter(Boolean).join(' \u00b7 ')) + '</p>';
+          const fin = () => '<div class="sec-pre">' + esc(b.texte) + '</div>';
+          /* v3011 : figures de l'epreuve (dessinees ou copiees du sujet d'origine), rangees dans data/secondaire/figures/ */
+          figuresDe(b).then(fg => document_((b.matiere || '') + ' ' + (b.niveau || ''), h + fg + fin(), () => dessiner()));
         }))));
         const n2 = nav(); if (n2) zone.appendChild(n2);
       });
