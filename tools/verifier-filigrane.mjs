@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 const racine = process.argv[2] || new URL('..', import.meta.url).pathname;
-const S = '[\\s\\-_.·|*"\\\\n]{0,8}';
+const S = '(?:[\\s\\-_.·|*"]|\\\\n){0,8}';
 const mot = (m) => m.split('').join(S);
 const MOTIFS = [
   new RegExp('(?:(?<=\\\\n)|(?<![A-Za-zÀ-ÿ]))' + mot('GO') + S + '(?:H' + S + ')?' + mot('ITO') + '(?![a-zà-ÿ])', 'i'),   // GOHITO, GO HI TO, GOITO…
