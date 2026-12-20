@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const lire = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const echec = (m) => { console.error('ÉCHEC : ' + m); process.exit(1); };
 const NIV = ['6e', '5e', '4e', '3e', '2nde', '1ère', 'Tle'];
-for (const f of ['fiches', 'epreuves', 'banque', 'langues', 'reperes', 'index']) if (!fs.existsSync(`data/secondaire/${f}.json`)) echec(`data/secondaire/${f}.json absent`);
+for (const f of ['fiches', 'epreuves', 'langues', 'reperes', 'index', 'banque-6e', 'banque-5e', 'banque-4e', 'banque-3e', 'banque-2nde', 'banque-1ere', 'banque-Tle']) if (!fs.existsSync(`data/secondaire/${f}.json`)) echec(`data/secondaire/${f}.json absent`);
 const ep = lire('data/secondaire/epreuves.json');
 if (!Array.isArray(ep) || ep.length < 90) echec('épreuves APC : ' + (ep && ep.length));
 for (const e of ep) {
