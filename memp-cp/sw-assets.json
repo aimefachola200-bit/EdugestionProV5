@@ -1,5 +1,5 @@
 {
- "version": "02e46ad4cfe7",
+ "version": "10b7520d9f35",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -135,6 +135,7 @@
   "js/views-pvs.js",
   "js/views-recensement.js",
   "js/views-reports.js",
+  "js/views-rup.js",
   "js/views-saisie.js",
   "js/views-sync.js",
   "js/views-synodosp.js",
