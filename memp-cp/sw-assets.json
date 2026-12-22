@@ -1,5 +1,5 @@
 {
- "version": "8c9b9925e510",
+ "version": "5eb7b835a734",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -27,6 +27,7 @@
   "data/reglement/page-6.jpg",
   "data/reglement/page-7.jpg",
   "data/reglement/page-8.jpg",
+  "data/stats-pobe-2026-2027.json",
   "data/themes.json",
   "docs/Canevas_cahier_controle_etat_effectif_personnel.xlsx",
   "docs/Canevas_statistique_EM_personnel_apprenants.xlsx",
@@ -107,6 +108,7 @@
   "js/secteurs.js",
   "js/securite.js",
   "js/sign.js",
+  "js/stats-data.js",
   "js/sync-client.js",
   "js/sync-commun.js",
   "js/uascep.js",
@@ -138,6 +140,7 @@
   "js/views-reports.js",
   "js/views-rup.js",
   "js/views-saisie.js",
+  "js/views-stats.js",
   "js/views-sync.js",
   "js/views-synodosp.js",
   "js/views-uascep.js",
