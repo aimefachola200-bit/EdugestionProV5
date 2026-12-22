@@ -1,5 +1,5 @@
 {
- "version": "b50f170a2fc1",
+ "version": "1e108dbed87f",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -91,6 +91,7 @@
   "js/motdepasse.js",
   "js/officiel-cs.js",
   "js/pdf-canvas.js",
+  "js/pdf-tableaux.js",
   "js/pdf.js",
   "js/pedagogie.js",
   "js/perimetre.js",
@@ -153,6 +154,8 @@
   "js/zone-core.js",
   "lib/jszip.min.js",
   "lib/pdf-lib.min.js",
+  "lib/pdfjs/pdf.min.mjs",
+  "lib/pdfjs/pdf.worker.min.mjs",
   "manifest.webmanifest",
   "sw.js"
  ]
