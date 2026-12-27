@@ -1,5 +1,5 @@
 {
- "version": "c331c99262fe",
+ "version": "13332a75a6af",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -112,6 +112,7 @@
   "js/stats-data.js",
   "js/sync-client.js",
   "js/sync-commun.js",
+  "js/synthese-cs.js",
   "js/uascep.js",
   "js/ui.js",
   "js/util.js",
