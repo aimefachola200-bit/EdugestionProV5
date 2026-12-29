@@ -161,6 +161,8 @@
   "lib/pdfjs/pdf.min.mjs",
   "lib/pdfjs/pdf.worker.min.mjs",
   "manifest.webmanifest",
-  "sw.js"
+  "sw.js",
+  "js/fiches-rentree.js",
+  "data/fiches-rentree-2026.json"
  ]
 }

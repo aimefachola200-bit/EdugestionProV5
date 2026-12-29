@@ -3,7 +3,7 @@
 export const APP = {
   name: "Espace CP — ÉduGestion Pro Master",
   full: 'Application CP — Gestion pédagogique',
-  version: '2.7.31',
+  version: '2.7.32',
   republique: 'RÉPUBLIQUE DU BÉNIN',
   ministere: 'MINISTÈRE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE',
   concepteur: 'Maître Aimé FACHOLA',
