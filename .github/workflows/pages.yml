@@ -25,6 +25,10 @@ jobs:
         run: node tools/test-classes.cjs
       - name: Test du secondaire et des déclarations de paiement
         run: node tools/test-secondaire.mjs
+      - name: Empreinte de version (mise a jour automatique des appareils)
+        run: |
+          node tools/gen-assets.mjs memp-cp
+          sed -i "s/^const CACHE = PREFIXE + '[^']*';/const CACHE = PREFIXE + '${GITHUB_SHA::12}';/" sw.js
       - name: Publier sur la branche gh-pages
         run: |
           rm -rf /tmp/site && mkdir /tmp/site
